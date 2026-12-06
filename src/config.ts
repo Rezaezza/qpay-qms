@@ -73,7 +73,7 @@ export function getStablecoin(symbol: 'USDT' | 'USDC'): StablecoinToken {
 
 // ─── QWAP DEX on QMS Testnet ────────────────────────────────────────────────
 // Router: Uniswap V2-compatible (swapExactTokensForTokens, swapExactETHForTokens, etc.)
-export const QWAP_ROUTER = '0x93AFF45f28e5DF1b55f5AEFEfB807De843b12619' as const
+export const QWAP_ROUTER = '0x59Ca63b6C1e0B42377edB27d93AA9c1a211f1cb1' as const
 
 // All swappable tokens on QMS Testnet (via QWAP)
 export interface SwapToken {
@@ -196,7 +196,8 @@ export const ERC20_ABI = [
 // v2: startDate enforcement via block.timestamp check (redeployed 2026-10-14)
 // v3 — batchCreatePayroll + batchPayEmployees
 // v5 — recordPaymentTx stores the payment tx hash on-chain (PayrollEntry.txRef)
-export const QPAY_PAYROLL_ADDRESS = '0x20aD2D6764d45c5A79DDBaB70aF11C2d86FbA6dB' as const
+// Redeployed 2026-12-06 on QMS Testnet 2 (fresh chain state)
+export const QPAY_PAYROLL_ADDRESS = '0x01cAD94700A4f23Af0F37322D7a85f4044E2b218' as const
 
 // Enum values (must match Solidity enum order)
 export const PAY_TOKEN  = { USDT: 0, USDC: 1 } as const
@@ -404,7 +405,7 @@ export const QPAY_PAYROLL_ABI = [
 // ─── QpaySwap Contract ───────────────────────────────────────────────────────
 // On-chain swap history registry — no localStorage, no eth_getLogs scanning.
 // recordSwap() called by frontend after swap confirmed; getSwapHistory() reads back.
-export const QPAY_SWAP_ADDRESS = '0xeDDf43468577A03B89496A8869277Dd62791cf43' as const
+export const QPAY_SWAP_ADDRESS = '0x02151B7125D3251e095878cC02dfb4AafEe07F73' as const
 
 export const QPAY_SWAP_ABI = [
   {

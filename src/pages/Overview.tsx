@@ -124,7 +124,7 @@ export function Overview({ onNavigate, onOpen }: { onNavigate: (p: string) => vo
         {/* Logo + badge */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
           <QpayLogo size={40} showText />
-          <span style={chip}>v1.4 Testnet</span>
+          <span style={chip}>v1.5 Testnet</span>
         </div>
 
         {/* Headline */}
@@ -177,7 +177,7 @@ export function Overview({ onNavigate, onOpen }: { onNavigate: (p: string) => vo
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10, marginBottom: 24 }}>
         <Stat value="19480" label="Chain ID" accent />
         <Stat value="2" label="Stablecoins" />
-        <Stat value="< 1s" label="Finality" />
+        <Stat value="~20s" label="Finality" />
       </div>
 
       {/* ── Features ─────────────────────────────────────────────────── */}
@@ -203,8 +203,8 @@ export function Overview({ onNavigate, onOpen }: { onNavigate: (p: string) => vo
         />
         <FeatureCard
           Icon={Zap}
-          title="Fast Finality"
-          desc="QMS Testnet delivers sub-second block finality so payments confirm in moments."
+          title="Post-Quantum Finality"
+          desc="QMS Testnet 2 targets 10-second blocks and explicit finality in about 20 seconds, so payments settle with a clear final state."
           color={Q.warn} bg="rgba(251,191,36,0.08)"
         />
       </div>
@@ -267,7 +267,7 @@ export function Overview({ onNavigate, onOpen }: { onNavigate: (p: string) => vo
             <p style={{ color: Q.subtle, fontSize: 12, margin: '0 0 8px' }}>
               Uniswap V2-compatible AMM on QMS Testnet
             </p>
-            <CopyChip value="0x93AFF45f28e5DF1b55f5AEFEfB807De843b12619" display="0x93AFF…619" />
+            <CopyChip value="0x59Ca63b6C1e0B42377edB27d93AA9c1a211f1cb1" display="0x59Ca…1cb1" />
           </div>
         </div>
         {[
@@ -285,39 +285,6 @@ export function Overview({ onNavigate, onOpen }: { onNavigate: (p: string) => vo
 
       {/* ── Deployed Contracts ───────────────────────────────────────── */}
       <SectionHead label="Deployed Contracts" />
-      <div style={{ ...card, padding: '20px 22px', marginBottom: 24 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 12, background: 'rgba(167,139,250,0.08)', border: '1.5px solid rgba(167,139,250,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <Code2 size={18} style={{ color: '#a78bfa' }} />
-          </div>
-          <div style={{ flex: 1 }}>
-            <p style={{ color: Q.ink, fontSize: 14, fontWeight: 700, margin: '0 0 2px' }}>Create2Factory</p>
-            <p style={{ color: Q.subtle, fontSize: 11, margin: 0 }}>Deterministic CREATE2 deployment factory</p>
-          </div>
-          <a
-            href="https://testnet.qmsscan.io/address/0x176725adc529512bD7Cad093a24969954ad34e51"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{ color: Q.acc, fontSize: 11, display: 'flex', alignItems: 'center', gap: 4, textDecoration: 'none', padding: '5px 10px', background: Q.accDim, border: `1px solid ${Q.border2}`, borderRadius: 7 }}
-          >
-            View <ExternalLink size={10} />
-          </a>
-        </div>
-        <div style={{ padding: '10px 0 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: `1px solid ${Q.border}` }}>
-            <span style={{ color: Q.subtle, fontSize: 12 }}>Address</span>
-            <CopyChip value="0x176725adc529512bD7Cad093a24969954ad34e51" display="0x1767…e51" />
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: `1px solid ${Q.border}` }}>
-            <span style={{ color: Q.subtle, fontSize: 12 }}>Network</span>
-            <span style={{ color: Q.ink2, fontSize: 12, fontWeight: 600 }}>QMS Testnet</span>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0' }}>
-            <span style={{ color: Q.subtle, fontSize: 12 }}>Deployed</span>
-            <span style={{ color: Q.ink2, fontSize: 12, fontWeight: 600 }}>2026-10-10</span>
-          </div>
-        </div>
-      </div>
 
       {/* QpayPayroll v5 */}
       <div style={{ ...card, padding: '20px 22px', marginBottom: 16 }}>
@@ -332,7 +299,7 @@ export function Overview({ onNavigate, onOpen }: { onNavigate: (p: string) => vo
             </div>
             <p style={{ color: Q.subtle, fontSize: 11, margin: '2px 0 0' }}>On-chain payroll · batch create & pay · tx hash stored on-chain · USDT & USDC</p>
           </div>
-          <a href="https://testnet.qmsscan.io/address/0x20aD2D6764d45c5A79DDBaB70aF11C2d86FbA6dB"
+          <a href="https://testnet.qmsscan.io/address/0x01cAD94700A4f23Af0F37322D7a85f4044E2b218"
             target="_blank" rel="noopener noreferrer"
             style={{ color: Q.acc, fontSize: 11, display: 'flex', alignItems: 'center', gap: 4, textDecoration: 'none', padding: '5px 10px', background: Q.accDim, border: `1px solid ${Q.border2}`, borderRadius: 7 }}>
             View <ExternalLink size={10} />
@@ -340,9 +307,9 @@ export function Overview({ onNavigate, onOpen }: { onNavigate: (p: string) => vo
         </div>
         <div style={{ padding: '10px 0 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
           {[
-            { label: 'Address',   val: <CopyChip value="0x20aD2D6764d45c5A79DDBaB70aF11C2d86FbA6dB" display="0x20aD…A6dB" /> },
+            { label: 'Address',   val: <CopyChip value="0x01cAD94700A4f23Af0F37322D7a85f4044E2b218" display="0x01cA…2218" /> },
             { label: 'Network',   val: <span style={{ color: Q.ink2, fontSize: 12, fontWeight: 600 }}>QMS Testnet (19480)</span> },
-            { label: 'Deployed',  val: <span style={{ color: Q.ink2, fontSize: 12, fontWeight: 600 }}>2026-11-03</span> },
+            { label: 'Deployed',  val: <span style={{ color: Q.ink2, fontSize: 12, fontWeight: 600 }}>2026-12-06</span> },
             { label: 'Features',  val: <span style={{ color: Q.ink2, fontSize: 12, fontWeight: 600 }}>batchCreatePayroll · batchPayEmployees · payEmployee · recordPaymentTx · cancelPayroll · startDate lock</span> },
           ].map(({ label, val }, i, arr) => (
             <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: i < arr.length - 1 ? `1px solid ${Q.border}` : 'none' }}>
@@ -363,7 +330,7 @@ export function Overview({ onNavigate, onOpen }: { onNavigate: (p: string) => vo
             <p style={{ color: Q.ink, fontSize: 14, fontWeight: 700, margin: 0 }}>QpaySwap</p>
             <p style={{ color: Q.subtle, fontSize: 11, margin: '2px 0 0' }}>On-chain swap history registry · ring buffer · cross-device</p>
           </div>
-          <a href="https://testnet.qmsscan.io/address/0xeDDf43468577A03B89496A8869277Dd62791cf43"
+          <a href="https://testnet.qmsscan.io/address/0x02151B7125D3251e095878cC02dfb4AafEe07F73"
             target="_blank" rel="noopener noreferrer"
             style={{ color: Q.acc, fontSize: 11, display: 'flex', alignItems: 'center', gap: 4, textDecoration: 'none', padding: '5px 10px', background: Q.accDim, border: `1px solid ${Q.border2}`, borderRadius: 7 }}>
             View <ExternalLink size={10} />
@@ -371,9 +338,9 @@ export function Overview({ onNavigate, onOpen }: { onNavigate: (p: string) => vo
         </div>
         <div style={{ padding: '10px 0 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
           {[
-            { label: 'Address',   val: <CopyChip value="0xeDDf43468577A03B89496A8869277Dd62791cf43" display="0xeDDf…cf43" /> },
+            { label: 'Address',   val: <CopyChip value="0x02151B7125D3251e095878cC02dfb4AafEe07F73" display="0x0215…7F73" /> },
             { label: 'Network',   val: <span style={{ color: Q.ink2, fontSize: 12, fontWeight: 600 }}>QMS Testnet (19480)</span> },
-            { label: 'Deployed',  val: <span style={{ color: Q.ink2, fontSize: 12, fontWeight: 600 }}>2026-10-29</span> },
+            { label: 'Deployed',  val: <span style={{ color: Q.ink2, fontSize: 12, fontWeight: 600 }}>2026-12-06</span> },
             { label: 'Features',  val: <span style={{ color: Q.ink2, fontSize: 12, fontWeight: 600 }}>recordSwap · getSwapHistory · ring buffer 500 entries · no localStorage</span> },
           ].map(({ label, val }, i, arr) => (
             <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: i < arr.length - 1 ? `1px solid ${Q.border}` : 'none' }}>

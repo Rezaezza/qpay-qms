@@ -255,7 +255,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)' }}>
           {([
             { Icon: Layers, label: 'Latest Block', value: blockNumber ? `#${blockNumber.toLocaleString()}` : '—', color: Q.acc },
-            { Icon: Zap,    label: 'Finality',     value: '< 1s',  color: Q.success },
+            { Icon: Zap,    label: 'Finality',     value: '~20s',  color: Q.success },
             { Icon: Wifi,   label: 'Chain ID',      value: '19480', color: Q.ink2 },
           ] as const).map(({ Icon, label, value, color }, i) => (
             <div key={label} style={{ padding: '18px 20px', borderRight: i < 2 ? `1px solid ${Q.border}` : 'none' }}>

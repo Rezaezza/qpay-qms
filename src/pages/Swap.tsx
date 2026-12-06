@@ -1,6 +1,6 @@
 /**
  * Swap page — uses QWAP router on QMS Testnet
- * Router: 0x93AFF45f28e5DF1b55f5AEFEfB807De843b12619 (Uniswap V2-compatible)
+ * Router: 0x59Ca63b6C1e0B42377edB27d93AA9c1a211f1cb1 (Uniswap V2-compatible)
  */
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import {
@@ -504,7 +504,7 @@ export function Swap() {
           </ConnectKitButton.Custom>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10, marginTop: 28 }}>
             {([
-              { Icon: Zap,        label: 'Instant',   sub: 'Sub-second'     },
+              { Icon: Zap,        label: 'Fast',      sub: '~10s blocks'     },
               { Icon: Shield,     label: 'Secure',    sub: 'Non-custodial'  },
               { Icon: TrendingUp, label: 'Best Rate', sub: 'QWAP Router'    },
             ] as const).map(({ Icon, label, sub }) => (

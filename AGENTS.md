@@ -21,26 +21,21 @@ Qpay is a dApp on QMS Testnet for employee payroll (USDT/USDC) and token swaps v
 - DEX: QWAP Router `0x93AFF45f28e5DF1b55f5AEFEfB807De843b12619` (Uniswap V2-compatible)
 - Toasts: Sonner
 
-## Deployed Contracts (QMS Testnet)
+## Deployed Contracts (QMS Testnet 2, redeployed 2026-12-06)
+
+QMS Testnet 2 started from a fresh chain state on 2026-12-02. Chain ID (19480), RPC and explorer are unchanged, but every contract deployed on Testnet 1 is gone. USDC, USDT and WQMS keep their old addresses.
 
 | Contract | Address | Explorer |
 |---|---|---|
-| Create2Factory | `0x176725adc529512bD7Cad093a24969954ad34e51` | [View](https://testnet.qmsscan.io/address/0x176725adc529512bD7Cad093a24969954ad34e51) |
-| QpayPayroll v1 | `0x257F3e776082D7a221A46B561F70f48032e8781D` | [View](https://testnet.qmsscan.io/address/0x257F3e776082D7a221A46B561F70f48032e8781D) |
-| QpayPayroll v2 | `0xDda386351960a60a42FC89a64BbD0Bd9206d88B0` | [View](https://testnet.qmsscan.io/address/0xDda386351960a60a42FC89a64BbD0Bd9206d88B0) |
-| QpayPayroll v3 | `0xFCB2D1735D05A396aAf817b82AE1145050f18885` | [View](https://testnet.qmsscan.io/address/0xFCB2D1735D05A396aAf817b82AE1145050f18885) |
-| QpayPayroll v4 | `0xcCF4734715c19BA50e1C57e4c2964a81b2200CDf` | [View](https://testnet.qmsscan.io/address/0xcCF4734715c19BA50e1C57e4c2964a81b2200CDf) |
-| QpayPayroll v5 (active) | `0x20aD2D6764d45c5A79DDBaB70aF11C2d86FbA6dB` | [View](https://testnet.qmsscan.io/address/0x20aD2D6764d45c5A79DDBaB70aF11C2d86FbA6dB) |
-| QpaySwap v1    | `0xeDDf43468577A03B89496A8869277Dd62791cf43` | [View](https://testnet.qmsscan.io/address/0xeDDf43468577A03B89496A8869277Dd62791cf43) |
+| QpayPayroll (v5 code) | `0x01cAD94700A4f23Af0F37322D7a85f4044E2b218` | [View](https://testnet.qmsscan.io/address/0x01cAD94700A4f23Af0F37322D7a85f4044E2b218) |
+| QpaySwap | `0x02151B7125D3251e095878cC02dfb4AafEe07F73` | [View](https://testnet.qmsscan.io/address/0x02151B7125D3251e095878cC02dfb4AafEe07F73) |
 
-- Deployer: `0x4389006Dd061d13129a894b9E03a04EaE9B377b9`
-- Create2Factory Tx: `0x909b70b93671f60595106c583519abc02276d9882560d96705d743d05ec45eab` (2026-10-10)
-- QpayPayroll v1 Deployed: 2026-10-14 (no startDate enforcement)
-- QpayPayroll v2 Deployed: 2026-10-14 (+ startDate enforcement via block.timestamp check)
-- QpayPayroll v4 Deployed: 2026-11-03, Tx `0xa6cccaa073325626e59200265ba1357b601092e1a9b8880e1d5dbd1e7d8fd591`
-- QpayPayroll v5 Deployed: 2026-11-03, Tx `0x9425ac75dfaca51fca7bfda11860dabe5c8ca40c466d7e34e02eb6894215720b` (+ recordPaymentTx stores pay tx hash in PayrollEntry.txRef; + employee != contract; + token addrs must be contracts; + paginated reads). Reviewed (full-depth) + Slither + 75 forge tests.
-- v4/v5 constructor args (current): USDT=`0x5D1386fC130143F92511bC2D18124D3E414ed429`, USDC=`0xDd4D61DF875cc613E1372c78827a5F4C2741bf11` (both 6 dec, official QWAP tokens)
-- v1-v3 constructor args (legacy tokens, obsolete): USDT=`0x72577544f4134a25E7f09d0B5FF0ca05A1249EbF`, USDC=`0xDfF68E53a0A8275212927c12017f5aB5f1842a04`
+- Deployer: `0x4389006Dd061d13129a894b9E03a04EaE9B377b9` (QpayPayroll nonce 0, QpaySwap nonce 1)
+- QpayPayroll constructor args: USDT=`0x5D1386fC130143F92511bC2D18124D3E414ed429`, USDC=`0xDd4D61DF875cc613E1372c78827a5F4C2741bf11` (both 6 dec, official QWAP tokens)
+- QWAP (Testnet 2): Router `0x59Ca63b6C1e0B42377edB27d93AA9c1a211f1cb1`, Factory `0x2654735749D263ae355565a448d75c7D4184646b`, WQMS `0x9AA510295aC664A3d5A3182a3eFe959DE2B12c34` (router exposes `WQMS()` instead of `WETH()`; swap functions use the Uniswap V2 names)
+- Network: finality about 20s, target block time 10s. Faucet: https://faucet.testnet.qms.finance. Status: https://status.testnet.qms.finance
+- Obsolete (Testnet 1, no longer on chain): QpayPayroll v1-v5 at `0x257F…`, `0xDda3…`, `0xFCB2…`, `0xcCF4…`, `0x20aD…`; QpaySwap `0xeDDf…cf43`; Create2Factory `0x1767…4e51`; QWAP router `0x93AF…2619`.
+- QpayPayroll v5 code: reviewed at full depth, Slither clean of High/Medium, 75 forge tests passing.
 
 ## Key Files
 

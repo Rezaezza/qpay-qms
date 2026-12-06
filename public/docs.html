@@ -175,7 +175,7 @@
         <circle cx="16" cy="16" r="4.5" fill="#0EA5E9"/>
         <line x1="22.3" y1="22.3" x2="26" y2="26" stroke="#0EA5E9" stroke-width="2.2" stroke-linecap="round"/>
       </svg>
-      <span class="sidebar-logo-text">Qpay <span class="sidebar-logo-badge">v1.4 Testnet</span></span>
+      <span class="sidebar-logo-text">Qpay <span class="sidebar-logo-badge">v1.5 Testnet</span></span>
     </div>
 
     <div class="sidebar-section">Overview</div>
@@ -273,7 +273,6 @@
               │  • QpaySwap              │
               │  • QWAP Router V2        │
               │  • USDT / USDC ERC-20    │
-              │  • Create2Factory        │
               └─────────────────────────┘</code></pre>
 
       <h3>Tech Stack</h3>
@@ -526,7 +525,7 @@ amountOutMin = rawOut - (rawOut × slipBps / 10000)</code></pre>
 
       <div class="contract-card">
         <h4>QWAP Router V2</h4>
-        <div class="addr">0x93AFF45f28e5DF1b55f5AEFEfB807De843b12619</div>
+        <div class="addr">0x59Ca63b6C1e0B42377edB27d93AA9c1a211f1cb1</div>
         <div class="meta">Network: QMS Testnet · Protocol: Uniswap V2 Fork · Interface: IUniswapV2Router02</div>
       </div>
 
@@ -544,55 +543,30 @@ amountOutMin = rawOut - (rawOut × slipBps / 10000)</code></pre>
       <h2>Deployed Contracts</h2>
 
       <div class="contract-card">
-        <h4>Create2Factory</h4>
-        <div class="addr">0x176725adc529512bD7Cad093a24969954ad34e51</div>
-        <div class="meta">
-          Network: QMS Testnet (Chain ID 19480) ·
-          Deployer: 0x4389006Dd061d13129a894b9E03a04EaE9B377b9 ·
-          Block: confirmed October 2026 ·
-          <a href="https://testnet.qmsscan.io/address/0x176725adc529512bD7Cad093a24969954ad34e51" target="_blank">View on Explorer ↗</a>
-        </div>
-      </div>
-
-      <div class="contract-card">
         <h4>QpayPayroll <span style="font-size:.75rem;color:#0EA5E9;background:rgba(14,165,233,.12);border:1px solid rgba(14,165,233,.25);border-radius:12px;padding:2px 8px;vertical-align:middle;">v5</span></h4>
-        <div class="addr">0x20aD2D6764d45c5A79DDBaB70aF11C2d86FbA6dB</div>
+        <div class="addr">0x01cAD94700A4f23Af0F37322D7a85f4044E2b218</div>
         <div class="meta">
           Network: QMS Testnet (Chain ID 19480) ·
           Deployer: 0x4389006Dd061d13129a894b9E03a04EaE9B377b9 ·
-          Deployed: 2026-11-03 ·
+          Deployed: 2026-12-06 ·
           USDT: 0x5D1386fC130143F92511bC2D18124D3E414ed429 ·
           USDC: 0xDd4D61DF875cc613E1372c78827a5F4C2741bf11 ·
-          <a href="https://testnet.qmsscan.io/address/0x20aD2D6764d45c5A79DDBaB70aF11C2d86FbA6dB" target="_blank">View on Explorer ↗</a>
+          <a href="https://testnet.qmsscan.io/address/0x01cAD94700A4f23Af0F37322D7a85f4044E2b218" target="_blank">View on Explorer ↗</a>
         </div>
       </div>
       <p>The <code>QpayPayroll</code> contract stores all payroll entries permanently on-chain, linked to the employer's wallet. Key functions: <code>createPayroll()</code>, <code>batchCreatePayroll()</code>, <code>payEmployee()</code> (enforces <code>startDate</code> via <code>block.timestamp</code>), <code>batchPayEmployees()</code>, <code>recordPaymentTx()</code> (stores the payment tx hash in the contract), <code>cancelPayroll()</code>, <code>getPayrollBatch()</code>. Uses <code>ReentrancyGuard</code> and custom errors for gas-efficient reverts.</p>
 
       <div class="contract-card">
         <h4>QpaySwap</h4>
-        <div class="addr">0xeDDf43468577A03B89496A8869277Dd62791cf43</div>
+        <div class="addr">0x02151B7125D3251e095878cC02dfb4AafEe07F73</div>
         <div class="meta">
           Network: QMS Testnet (Chain ID 19480) ·
           Deployer: 0x4389006Dd061d13129a894b9E03a04EaE9B377b9 ·
-          Deployed: 2026-10-29 ·
-          <a href="https://testnet.qmsscan.io/address/0xeDDf43468577A03B89496A8869277Dd62791cf43" target="_blank">View on Explorer ↗</a>
+          Deployed: 2026-12-06 ·
+          <a href="https://testnet.qmsscan.io/address/0x02151B7125D3251e095878cC02dfb4AafEe07F73" target="_blank">View on Explorer ↗</a>
         </div>
       </div>
       <p>The <code>QpaySwap</code> contract stores swap history permanently on-chain per wallet. After each QWAP swap is confirmed, the frontend calls <code>recordSwap(wallet, txHash, tokenIn, tokenOut, amountIn, amountOut)</code>. History is readable via <code>getSwapHistory(address)</code> — no scanning, no localStorage. Ring buffer of 500 entries per wallet. Requires <code>msg.sender == wallet</code> for authenticity.</p>
-      <p>The <code>Create2Factory</code> is a permissionless deployment helper contract. Any caller can deploy arbitrary bytecode to a deterministic address derived from a salt and bytecode hash. It wraps OpenZeppelin's <code>Create2.deploy</code>.</p>
-
-      <h3>Interface</h3>
-      <pre><code>// Deploy bytecode at a deterministic CREATE2 address
-function deploy(
-    bytes32 salt,
-    bytes memory bytecode
-) external payable returns (address deployed);
-
-// Predict the address before deploying
-function computeAddress(
-    bytes32 salt,
-    bytes32 bytecodeHash
-) external view returns (address predicted);</code></pre>
     </section>
 
     <section id="abis">
@@ -718,6 +692,12 @@ swapExactTokensForTokens(
 
     <section id="changelog">
       <h2>Changelog</h2>
+      <h3>v1.5.0 — 2026-12-06</h3>
+      <ul>
+        <li>Upgraded for QMS Testnet 2 (fresh chain state): QpayPayroll and QpaySwap redeployed, and the new QWAP router is used for swaps</li>
+        <li>Finality figures updated: 10-second target block time and explicit finality in about 20 seconds</li>
+        <li>Token addresses for USDC, USDT and WQMS are unchanged</li>
+      </ul>
       <h3>v1.4.0 — 2026-11-03</h3>
       <ul>
         <li>QpayPayroll v5 deployed — the payment transaction hash is now stored inside the contract (<code>recordPaymentTx()</code>), so Payroll History shows tx hashes on any device without scanning logs</li>
@@ -768,7 +748,7 @@ swapExactTokensForTokens(
 
     <hr />
     <p style="color: var(--subtle); font-size:.82rem; margin-top:8px;">
-      Qpay v1.4 · QMS Testnet · Built with React, wagmi &amp; viem ·
+      Qpay v1.5 · QMS Testnet · Built with React, wagmi &amp; viem ·
 
       <a href="https://testnet.qmsscan.io" target="_blank">Explorer</a>
     </p>
