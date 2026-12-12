@@ -24,6 +24,7 @@ import { Q } from '../theme'
 import { useTokenBalances } from '../hooks/useTokenBalances'
 import { useRecordSwap } from '../hooks/useSwapHistory'
 import { useRefreshOnchain } from '../hooks/useRefreshOnchain'
+import { LowGasNotice } from '../components/LowGasNotice'
 
 import { TokenIcon as TokIcon } from '../components/TokenIcon'
 
@@ -44,6 +45,19 @@ function buildPath(from: SwapToken, to: SwapToken): `0x${string}`[] {
     return [a, WQMS_ADDRESS, b]
   }
   return [a, b]
+}
+
+/** Human labels for each hop: native QMS at the ends, WQMS only when it is an intermediate hop. */
+function routeLabels(path: `0x${string}`[], from: SwapToken, to: SwapToken): string[] {
+  return path.map((a, i) => {
+    if (a === WQMS_ADDRESS) {
+      if (i === 0 && from.address === 'NATIVE') return 'QMS'
+      if (i === path.length - 1 && to.address === 'NATIVE') return 'QMS'
+      return 'WQMS'
+    }
+    const known = SWAP_TOKENS.find(t => t.address !== 'NATIVE' && t.address.toLowerCase() === a.toLowerCase())
+    return known?.symbol ?? `${a.slice(0, 6)}…`
+  })
 }
 
 // ─── Token icon wrapper ───────────────────────────────────────────────────────
@@ -294,6 +308,28 @@ export function Swap() {
   const rawOut: bigint = amountsOut ? (amountsOut as bigint[])[amountsOut.length - 1] ?? 0n : 0n
   const amtOut = rawOut > 0n ? formatUnits(rawOut, toTok.decimals) : ''
 
+  // ── Price impact ────────────────────────────────────────────────────────────
+  // Spot price = quote for a tiny reference amount (0.01 of the input token).
+  // Impact = how much worse the real quote is than that spot price. The pool fee
+  // is in both quotes, so this shows only the effect of the trade size.
+  const refIn = 10n ** BigInt(Math.max(fromTok.decimals - 2, 0))
+  const { data: refAmounts } = useReadContract({
+    address: QWAP_ROUTER,
+    abi: ROUTER_ABI,
+    functionName: 'getAmountsOut',
+    args: [refIn, path],
+    chainId: QMS_CHAIN_ID,
+    query: { enabled: amtInBig > 0n && path.length >= 2 },
+  })
+  const refOut: bigint = refAmounts ? (refAmounts as bigint[])[refAmounts.length - 1] ?? 0n : 0n
+  const priceImpact = useMemo<number | null>(() => {
+    if (rawOut === 0n || refOut === 0n || amtInBig < refIn) return null
+    const exec = Number(formatUnits(rawOut, toTok.decimals)) / Number(formatUnits(amtInBig, fromTok.decimals))
+    const spot = Number(formatUnits(refOut, toTok.decimals)) / Number(formatUnits(refIn, fromTok.decimals))
+    if (!isFinite(exec) || !isFinite(spot) || spot <= 0) return null
+    return Math.max(0, (1 - exec / spot) * 100)
+  }, [rawOut, refOut, amtInBig, refIn, toTok.decimals, fromTok.decimals])
+
   // ── Effective slippage ──────────────────────────────────────────────────────
   const effectiveSlip = savedSettings.auto ? 2.5 : (parseFloat(savedSettings.value) || 2.5)
 
@@ -536,6 +572,8 @@ export function Swap() {
         </div>
       )}
 
+      <LowGasNotice />
+
       {/* Swap card */}
       <div style={{ background: '#131f32', border: `1px solid ${Q.border}`, borderRadius: 24, position: 'relative' }}>
 
@@ -673,9 +711,14 @@ export function Swap() {
                 value: savedSettings.auto ? `Auto (${effectiveSlip}%)` : `${effectiveSlip}%`,
                 color: effectiveSlip > 5 ? Q.warn : Q.ink2,
               },
+              ...(priceImpact !== null ? [{
+                label: 'Price impact',
+                value: priceImpact < 0.01 ? '< 0.01%' : `${priceImpact.toFixed(2)}%`,
+                color: priceImpact >= 5 ? Q.danger : priceImpact >= 1 ? Q.warn : Q.success,
+              }] : []),
               {
                 label: 'Route',
-                value: path.map(a => SWAP_TOKENS.find(t => tokenAddr(t) === a)?.symbol ?? a.slice(0, 6)).join(' → '),
+                value: routeLabels(path, fromTok, toTok).join(' → '),
               },
               { label: 'Deadline', value: `${savedSettings.deadline} min` },
             ].map(({ label, value, color }) => (
@@ -686,6 +729,19 @@ export function Swap() {
                 <span style={{ color: color ?? Q.ink2, fontSize: 12, fontWeight: 600 }}>{value}</span>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* High price impact warning (does not block the swap) */}
+        {amtOut && priceImpact !== null && priceImpact >= 5 && (
+          <div style={{ margin: '10px 12px 0', padding: '10px 14px', borderRadius: 12,
+            background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.35)',
+            display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+            <AlertTriangle size={15} style={{ color: Q.danger, flexShrink: 0, marginTop: 1 }} />
+            <span style={{ color: Q.ink2, fontSize: 12, lineHeight: 1.5 }}>
+              <strong style={{ color: Q.danger }}>High price impact ({priceImpact.toFixed(1)}%).</strong>{' '}
+              This trade is large compared with the pool, so you receive noticeably less than the market price. Try a smaller amount.
+            </span>
           </div>
         )}
 

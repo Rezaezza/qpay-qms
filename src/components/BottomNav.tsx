@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, ArrowLeftRight, Clock, BookOpen } from 'lucide-react'
+import { LayoutDashboard, Users, ShieldCheck, ArrowLeftRight, Clock, BookOpen } from 'lucide-react'
 import { Q } from '../theme'
 
 interface BottomNavProps { currentPage: string; onNavigate: (p: string) => void }
@@ -6,6 +6,7 @@ interface BottomNavProps { currentPage: string; onNavigate: (p: string) => void 
 const NAV = [
   { id: 'dashboard', label: 'Home',     Icon: LayoutDashboard },
   { id: 'payroll',   label: 'Payroll',  Icon: Users           },
+  { id: 'escrow',    label: 'Escrow',   Icon: ShieldCheck     },
   { id: 'swap',      label: 'Swap',     Icon: ArrowLeftRight  },
   { id: 'history',   label: 'History',  Icon: Clock           },
   { id: 'overview',  label: 'Overview', Icon: BookOpen        },
@@ -25,7 +26,7 @@ export function BottomNav({ currentPage, onNavigate }: BottomNavProps) {
         return (
           <button key={id} onClick={() => onNavigate(id)} style={{
             display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
-            padding: '6px 10px', minWidth: 52, background: 'none', border: 'none',
+            padding: '6px 4px', minWidth: 0, flex: 1, background: 'none', border: 'none',
             cursor: 'pointer', color: active ? Q.acc : Q.subtle, transition: 'color 0.15s',
             position: 'relative',
           }}>

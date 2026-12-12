@@ -16,7 +16,9 @@ import {
 import { getStablecoin, QPAY_PAYROLL_ADDRESS, ERC20_APPROVE_ABI } from '../config'
 import { useReadContract } from 'wagmi'
 import { parseOnchainError } from '../lib/utils'
-import { maxUint256 } from 'viem'
+import { maxUint256, formatUnits } from 'viem'
+import { useTokenBalances } from '../hooks/useTokenBalances'
+import { LowGasNotice } from '../components/LowGasNotice'
 import { useRefreshOnchain } from '../hooks/useRefreshOnchain'
 
 
@@ -338,7 +340,8 @@ function PayRow({ entry, onRefresh, batchMode = false }: { entry: OnChainPayroll
 interface Props { onNavigate: (p: string) => void }
 
 export default function Payroll({ onNavigate }: Props) {
-  const { isConnected } = useAccount()
+  const { isConnected, address } = useAccount()
+  const { balances: walletBalances, isLoading: balancesLoading } = useTokenBalances(address)
   const [tab, setTab] = useState<'active'|'all'>('active')
   const { payrolls, pending, paid, cancelled, isLoading } = useEmployerPayrolls()
   // Refreshes payroll list, allowances, balances and history in one go
@@ -369,6 +372,18 @@ export default function Payroll({ onNavigate }: Props) {
 
   // Due pending payrolls (start date passed)
   const duePending = pending.filter(p => Number(p.startDate) <= Math.floor(Date.now() / 1000))
+
+  // Pay All needs enough USDT/USDC in the wallet for every due payroll, per token.
+  const dueTotals: Record<'USDT' | 'USDC', bigint> = { USDT: 0n, USDC: 0n }
+  for (const p of duePending) dueTotals[p.tokenSymbol] += p.amount
+  const shortfalls = balancesLoading ? [] : (['USDT', 'USDC'] as const)
+    .map(sym => ({
+      sym,
+      need: dueTotals[sym],
+      have: walletBalances.find(b => b.symbol === sym)?.raw ?? 0n,
+    }))
+    .filter(t => t.need > t.have)
+  const hasShortfall = shortfalls.length > 0
 
   const isBatchBusy = batchStep !== 'idle' && batchStep !== 'done' && batchStep !== 'receipt-failed'
 
@@ -604,17 +619,18 @@ export default function Payroll({ onNavigate }: Props) {
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             {duePending.length >= 1 && (
-              <button onClick={() => { void handleBatchPay() }} disabled={isBatchBusy}
+              <button onClick={() => { void handleBatchPay() }} disabled={isBatchBusy || hasShortfall}
                 style={{ display: 'flex', alignItems: 'center', gap: 6,
-                  background: isBatchBusy ? Q.surf3 : Q.acc,
+                  background: isBatchBusy || hasShortfall ? Q.surf3 : Q.acc,
                   border: 'none', borderRadius: 8, padding: '6px 14px',
-                  cursor: isBatchBusy ? 'not-allowed' : 'pointer',
-                  color: isBatchBusy ? Q.muted : '#fff', fontWeight: 700, fontSize: 13 }}>
+                  cursor: isBatchBusy || hasShortfall ? 'not-allowed' : 'pointer',
+                  color: isBatchBusy || hasShortfall ? Q.muted : '#fff', fontWeight: 700, fontSize: 13 }}>
                 <Zap size={13} />
                 {batchStep === 'approving-usdt' ? 'Approving USDT…'
                  : batchStep === 'approving-usdc' ? 'Approving USDC…'
                  : batchStep === 'paying' ? 'Sending Payment…'
                  : batchStep === 'recording' ? 'Saving receipt…'
+                 : hasShortfall ? `Insufficient ${shortfalls.map(t => t.sym).join(' & ')}`
                  : `Pay All (${duePending.length})`}
               </button>
             )}
@@ -625,6 +641,27 @@ export default function Payroll({ onNavigate }: Props) {
             </button>
           </div>
         </div>
+
+        <LowGasNotice />
+
+        {/* Pay All balance check: warns before any transaction is sent */}
+        {hasShortfall && duePending.length >= 1 && (
+          <div style={{ ...glass2Style, borderRadius: 12, padding: '14px 18px', marginBottom: 16,
+            border: `1px solid ${Q.danger}55`, display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+            <AlertCircle size={16} color={Q.danger} style={{ flexShrink: 0, marginTop: 1 }} />
+            <div style={{ fontSize: 13, lineHeight: 1.6, color: Q.ink2 }}>
+              <strong style={{ color: Q.danger }}>Not enough balance for Pay All.</strong>
+              {shortfalls.map(t => (
+                <div key={t.sym}>
+                  {t.sym}: need {parseFloat(formatUnits(t.need, 6)).toLocaleString(undefined, { maximumFractionDigits: 2 })},
+                  {' '}have {parseFloat(formatUnits(t.have, 6)).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                  {' '}(short {parseFloat(formatUnits(t.need - t.have, 6)).toLocaleString(undefined, { maximumFractionDigits: 2 })})
+                </div>
+              ))}
+              <span style={{ color: Q.muted }}>Top up your wallet, or cancel some entries and try again.</span>
+            </div>
+          </div>
+        )}
 
         {/* Receipt banner: shown after Pay All confirms, until the receipt is stored in the contract */}
         {(batchStep === 'recording' || batchStep === 'receipt-failed') && (

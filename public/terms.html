@@ -198,7 +198,7 @@
   <p>Please read these terms carefully before using Qpay. By accessing or using our platform, you agree to be bound by these terms.</p>
   <div class="hero-meta">
     <span>📅 <strong>Effective:</strong> October 30, 2026</span>
-    <span>🔄 <strong>Last Updated:</strong> November 3, 2026</span>
+    <span>🔄 <strong>Last Updated:</strong> December 11, 2026</span>
     <span>🌐 <strong>Network:</strong> QMS Testnet</span>
   </div>
 </div>
@@ -253,6 +253,7 @@
       <li>Token swaps — exchange tokens via the QWAP decentralized exchange (Uniswap V2-compatible)</li>
       <li>Transaction history — view on-chain records of all payroll payments and token swaps</li>
       <li>Batch payments — pay multiple employees in a single blockchain transaction</li>
+      <li>Escrow — lock USDT or USDC in a smart contract for a counterparty, to be released, refunded or claimed under fixed time rules</li>
     </ul>
     <p>Qpay is a frontend interface that interacts with smart contracts deployed on QMS Testnet. We do not hold, custody, or control any user funds or private keys at any time.</p>
     <div class="callout callout-info">
@@ -290,7 +291,7 @@
       <li>All transactions initiated through your connected wallet address</li>
       <li>Ensuring you are connected to the correct network (QMS Testnet, Chain ID 19480)</li>
       <li>Verifying transaction details before signing — all signed transactions are final and irreversible</li>
-      <li>Any gas fees or token approvals required to interact with smart contracts. Paying payroll and swapping tokens each involve a second transaction that saves the payment receipt or swap record on-chain, with its own gas fee</li>
+      <li>Any gas fees or token approvals required to interact with smart contracts. Paying payroll, swapping tokens, and funding or settling an escrow each involve a second transaction that saves the receipt or record on-chain, with its own gas fee</li>
     </ul>
     <div class="callout callout-danger">
       <span class="callout-icon">🔒</span>
@@ -311,6 +312,8 @@
       <li><strong>Network risk</strong> — QMS Testnet may experience downtime, congestion, or discontinuation without notice</li>
       <li><strong>Token risk</strong> — token values (on mainnet) can be highly volatile; all testnet tokens have no monetary value</li>
       <li><strong>Regulatory risk</strong> — the regulatory status of blockchain applications may change in your jurisdiction</li>
+      <li><strong>Escrow is not a legal service</strong> — Qpay Escrow is automation by a smart contract with no arbiter. The seller declares delivery and the contract cannot verify the real work. It is not a legal escrow, an arbitration service, or a guarantee that a counterparty will perform. Only use it with people you are willing to deal with, and settle disputes yourselves</li>
+      <li><strong>Token issuer controls</strong> — a token issuer may block an address at the token level. If an issuer blocks the escrow contract or a participant, payouts in that token can fail, and Qpay cannot reverse that</li>
       <li><strong>Self-reported records</strong> — payment receipts and swap history are saved by your own wallet after a transaction confirms. The smart contracts do not independently verify them, so treat the blockchain explorer as the source of truth</li>
       <li><strong>User error</strong> — incorrectly entering wallet addresses or transaction amounts may result in permanent loss of funds</li>
       <li><strong>Third-party risk</strong> — we have no control over QWAP DEX, token contracts, or the underlying QMS blockchain</li>

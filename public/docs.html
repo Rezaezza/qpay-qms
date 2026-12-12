@@ -175,7 +175,7 @@
         <circle cx="16" cy="16" r="4.5" fill="#0EA5E9"/>
         <line x1="22.3" y1="22.3" x2="26" y2="26" stroke="#0EA5E9" stroke-width="2.2" stroke-linecap="round"/>
       </svg>
-      <span class="sidebar-logo-text">Qpay <span class="sidebar-logo-badge">v1.5 Testnet</span></span>
+      <span class="sidebar-logo-text">Qpay <span class="sidebar-logo-badge">v1.7 Testnet</span></span>
     </div>
 
     <div class="sidebar-section">Overview</div>
@@ -193,10 +193,15 @@
     <a class="sidebar-link" href="#pay-now">Pay Employee</a>
     <a class="sidebar-link" href="#payroll-tokens">Supported Tokens</a>
 
+    <div class="sidebar-section">Escrow</div>
+    <a class="sidebar-link" href="#escrow-overview">Overview</a>
+    <a class="sidebar-link" href="#escrow-flow">Flow &amp; Rules</a>
+
     <div class="sidebar-section">Swap</div>
     <a class="sidebar-link" href="#swap-overview">Overview</a>
     <a class="sidebar-link" href="#swap-flow">Swap Flow</a>
     <a class="sidebar-link" href="#slippage">Slippage & Deadline</a>
+    <a class="sidebar-link" href="#price-impact">Price Impact &amp; Route</a>
     <a class="sidebar-link" href="#router">QWAP Router</a>
 
     <div class="sidebar-section">Contracts</div>
@@ -216,21 +221,22 @@
     <div class="hero">
       <div class="hero-tag">TESTNET DOCUMENTATION</div>
       <h1>Qpay <span>Developer</span> Docs</h1>
-      <p>Complete reference for Qpay — the payroll &amp; token swap platform on QMS Testnet. Covers wallet setup, payroll management, token swaps via QWAP, contract addresses, and the full API surface.</p>
+      <p>Complete reference for Qpay — the payroll, escrow &amp; token swap platform on QMS Testnet. Covers wallet setup, payroll management, escrow, token swaps via QWAP, contract addresses, and the full API surface.</p>
     </div>
 
     <!-- ═══════════════════════════════════════════════════════ INTRODUCTION -->
     <section id="introduction">
       <h2>Introduction</h2>
-      <p><strong>Qpay</strong> is a decentralised finance (DeFi) application built on the <strong>QMS Blockchain</strong> that provides two core services:</p>
+      <p><strong>Qpay</strong> is a decentralised finance (DeFi) application built on the <strong>QMS Blockchain</strong> that provides three core services:</p>
       <ul>
-        <li><strong>Payroll</strong> — create and pay employee salary entries using on-chain stablecoin transfers (USDT or USDC) directly from your wallet to the employee's wallet address. No intermediary, no custodian.</li>
+        <li><strong>Payroll</strong> — create employee salary entries (one or many at once) and pay them in USDT or USDC. Funds move from your wallet to the employee's wallet through the QpayPayroll contract, which never holds them. Pay All settles every due entry in one transaction.</li>
+        <li><strong>Escrow</strong> — lock USDT or USDC for a seller and release it when the work is done. A buyer funds the escrow, the seller marks it delivered, and the buyer releases it. Time rules protect both sides: the buyer can take the funds back after the deadline, and the seller can claim after the review period if the buyer stays silent. No fees, no arbiter.</li>
         <li><strong>Token Swap</strong> — exchange tokens on QMS Testnet via the <a href="https://testnet.qwap.xyz" target="_blank">QWAP</a> decentralised exchange router (Uniswap V2-compatible). Real on-chain execution with live quotes, configurable slippage, and swap deadline.</li>
       </ul>
 
       <div class="callout callout-warn">
         <span class="callout-icon">⚠</span>
-        <p><strong>Testnet only.</strong> Qpay v1.0 runs exclusively on QMS Testnet (Chain ID 19480). All tokens, transactions, and balances are for testing purposes. Do not use real funds.</p>
+        <p><strong>Testnet only.</strong> Qpay runs exclusively on QMS Testnet (Chain ID 19480). All tokens, transactions, and balances are for testing purposes. Do not use real funds.</p>
       </div>
 
       <h3>Key Features</h3>
@@ -238,6 +244,7 @@
         <thead><tr><th>Feature</th><th>Description</th></tr></thead>
         <tbody>
           <tr><td>Payroll Management</td><td>Create, track, and pay employee salaries in USDT or USDC. Each payroll has a start date enforced on-chain — payments are locked until the date arrives.</td></tr>
+          <tr><td>Escrow</td><td>Lock USDT or USDC for a seller. The buyer releases it, or takes it back after the deadline. No arbiter, no fee, no admin.</td></tr>
           <tr><td>Token Swap</td><td>Swap QMS ↔ USDT, QMS ↔ USDC, and USDT ↔ USDC via QWAP Router V2.</td></tr>
           <tr><td>Live Balances</td><td>Real-time USDT, USDC, and QMS balance display from the connected wallet.</td></tr>
           <tr><td>Non-custodial</td><td>All transactions are signed by the user's wallet. Qpay never holds or controls funds.</td></tr>
@@ -389,7 +396,14 @@
         <li>Amount must be greater than 0</li>
         <li>Your wallet must be connected and on QMS Testnet</li>
         <li>You must have sufficient stablecoin balance to pay</li>
+        <li>Amounts support up to 6 decimals</li>
       </ul>
+
+      <h3>Import from CSV</h3>
+      <p>For many employees, click <strong>Import CSV</strong> on the Create Payroll page. Columns are <code>name, wallet, amount, token, startDate</code>: token is <code>USDT</code> or <code>USDC</code>, and the date is <code>YYYY-MM-DD</code> (empty means today). A header row is optional and both comma and semicolon files work. Click <strong>Template</strong> to download an example. Imported rows go through the same checks as typed rows: anything that cannot be understood is flagged on its row so you can fix it before submitting, and a batch holds at most 20 employees.</p>
+
+      <h3>Repeat a payroll</h3>
+      <p>On <strong>History → Payroll History</strong>, click <strong>Repeat</strong> on a paid entry, or <strong>Repeat all</strong> for the latest entry of each employee and token. Create Payroll opens prefilled with the same details and a start date one month later. Nothing is sent until you review and submit.</p>
     </section>
 
     <section id="pay-now">
@@ -404,6 +418,8 @@
         <div class="step"><div class="step-num">3</div><div class="step-body"><h4>Batch payment transaction</h4><p>One transaction calls <code>batchPayEmployees([id1, id2, …])</code>. All employees are paid atomically — either all succeed or all revert.</p></div></div>
         <div class="step"><div class="step-num">4</div><div class="step-body"><h4>All entries marked Paid</h4><p>Each payroll status changes to <em>Paid</em>. Tx hashes appear in Payroll History.</p></div></div>
       </div>
+
+      <p><strong>Balance check:</strong> before any transaction, Qpay compares the total of all due payrolls with your USDT and USDC balances. If a token is short, Pay All is disabled and the page shows how much is missing.</p>
 
       <h3>Individual Pay</h3>
       <div class="steps">
@@ -447,6 +463,36 @@
     <hr />
 
     <!-- ═══════════════════════════════════════════════════════════════ SWAP -->
+    <section id="escrow-overview">
+      <h2>Escrow — Overview</h2>
+      <p>Escrow lets a <strong>buyer</strong> lock USDT or USDC in the <code>QpayEscrow</code> contract for a <strong>seller</strong>. The seller is paid when the buyer releases the funds, and the buyer can take the money back if nothing is delivered by the deadline. It is useful when you pay someone you do not know yet. There is no arbiter, no admin key, and no fee.</p>
+      <p>Open <strong>Escrow</strong> in the bottom menu. <em>As buyer</em> lists escrows you funded, and <em>As seller</em> lists escrows other people funded for you. <strong>New Escrow</strong> opens the form: seller wallet, token, amount, delivery deadline, and a short title (up to 64 bytes).</p>
+    </section>
+
+    <section id="escrow-flow">
+      <h2>Escrow — Flow &amp; Rules</h2>
+      <table>
+        <thead><tr><th>Who</th><th>Action</th><th>When it works</th></tr></thead>
+        <tbody>
+          <tr><td>Buyer</td><td>Create &amp; fund</td><td>Approve the token, then create. The funds move into the contract immediately.</td></tr>
+          <tr><td>Seller</td><td>Mark delivered</td><td>Only up to and including the deadline.</td></tr>
+          <tr><td>Buyer</td><td>Release payment</td><td>Any time while the escrow is open, even after the deadline.</td></tr>
+          <tr><td>Buyer</td><td>Refund</td><td>Only after the deadline, and only if the seller never marked delivered.</td></tr>
+          <tr><td>Seller</td><td>Claim payment</td><td>After the review period (1 day on this deployment) once delivered, if the buyer stayed silent.</td></tr>
+          <tr><td>Seller</td><td>Refund to buyer</td><td>Any time while the escrow is open (a voluntary cancel).</td></tr>
+        </tbody>
+      </table>
+      <h3>Receipts</h3>
+      <p>Like payroll and swaps, each escrow stores its transaction hashes in the contract. After you fund an escrow, and after you release, refund or claim, Qpay asks for a second small transaction that saves the receipt. If you reject it, a <strong>Save receipt</strong> button lets you retry. History → <strong>Escrow History</strong> shows every escrow with its receipts and can be exported as CSV.</p>
+      <h3>Good to know</h3>
+      <ul>
+        <li>"Delivered" is declared by the seller. The contract cannot check the real work, so only escrow with people you are comfortable with.</li>
+        <li>Receipt hashes are saved by your own wallet and are not verified by the contract. The block explorer is the source of truth.</li>
+        <li>A token issuer (for example for USDC) can block an address at the token level. If the issuer froze the escrow contract or one of the parties, payouts in that token can fail.</li>
+        <li>Tokens sent straight to the contract, outside <em>Create &amp; fund</em>, cannot be recovered.</li>
+      </ul>
+    </section>
+
     <section id="swap-overview">
       <h2>Swap — Overview</h2>
       <p>The Swap module integrates with <a href="https://testnet.qwap.xyz" target="_blank">QWAP</a>, the decentralised exchange on QMS Testnet. It uses the QWAP Router V2 (Uniswap V2-compatible) for on-chain token swaps with real price discovery via liquidity pools.</p>
@@ -519,6 +565,11 @@
 amountOutMin = rawOut - (rawOut × slipBps / 10000)</code></pre>
     </section>
 
+    <section id="price-impact">
+      <h2>Price Impact &amp; Route</h2>
+      <p>The swap details show the <strong>route</strong> your trade takes (for example <code>USDT → WQMS → USDC</code>) and the <strong>price impact</strong>: how much worse your quote is than the pool's current spot price because of your trade size. Below 1% is shown in green, 1–5% in amber, and above 5% in red with a warning. The pool fee is not counted as price impact. The warning never blocks a swap, but a smaller amount usually gives a better rate.</p>
+    </section>
+
     <section id="router">
       <h2>QWAP Router</h2>
       <p>Qpay routes all swaps through the official QWAP V2 Router deployed on QMS Testnet.</p>
@@ -566,6 +617,21 @@ amountOutMin = rawOut - (rawOut × slipBps / 10000)</code></pre>
           <a href="https://testnet.qmsscan.io/address/0x02151B7125D3251e095878cC02dfb4AafEe07F73" target="_blank">View on Explorer ↗</a>
         </div>
       </div>
+      <div class="contract-card">
+        <h4>QpayEscrow</h4>
+        <div class="addr">0x622a36EE51200196dE6A4cB15eF6e7E7FD8877a3</div>
+        <div class="meta">
+          Network: QMS Testnet (Chain ID 19480) ·
+          Deployer: 0x4389006Dd061d13129a894b9E03a04EaE9B377b9 ·
+          Deployed: 2026-12-11 ·
+          Review period: 1 day ·
+          USDT: 0x5D1386fC130143F92511bC2D18124D3E414ed429 ·
+          USDC: 0xDd4D61DF875cc613E1372c78827a5F4C2741bf11 ·
+          <a href="https://testnet.qmsscan.io/address/0x622a36EE51200196dE6A4cB15eF6e7E7FD8877a3" target="_blank">View on Explorer ↗</a>
+        </div>
+      </div>
+      <p>The <code>QpayEscrow</code> contract holds escrowed USDT and USDC. Key functions: <code>createEscrow()</code>, <code>markDelivered()</code>, <code>release()</code>, <code>refundBySeller()</code>, <code>refundAfterDeadline()</code>, <code>claimAfterReview()</code>, <code>recordTxRef()</code> (write-once receipts), and paginated reads per buyer and per seller. It has no owner, no fee and cannot be upgraded. It uses <code>ReentrancyGuard</code>, <code>SafeERC20</code> and rejects fee-on-transfer tokens.</p>
+
       <p>The <code>QpaySwap</code> contract stores swap history permanently on-chain per wallet. After each QWAP swap is confirmed, the frontend calls <code>recordSwap(wallet, txHash, tokenIn, tokenOut, amountIn, amountOut)</code>. History is readable via <code>getSwapHistory(address)</code> — no scanning, no localStorage. Ring buffer of 500 entries per wallet. Requires <code>msg.sender == wallet</code> for authenticity.</p>
     </section>
 
@@ -686,12 +752,39 @@ swapExactTokensForTokens(
       <h3>Is swap history stored on-chain?</h3>
       <p>Yes. After each swap is confirmed, Qpay automatically calls <code>recordSwap()</code> on the <code>QpaySwap</code> contract. Your swap history is stored permanently on-chain and is accessible from any device or browser as long as you connect the same wallet. No localStorage is used.</p>
 
+      <h3>What do Finalized and Unfinalized mean?</h3>
+      <p>QMS Testnet 2 gives every block an explicit finality status, reached in about 20 seconds. <em>Unfinalized</em> means the transaction is confirmed but still waiting for the finalizers. <em>Finalized</em> means its block can no longer be rolled back. History shows this next to each swap and payment.</p>
+
+      <h3>Can I export my history?</h3>
+      <p>Yes. On the History page, click <strong>Export CSV</strong> on the Swap or Payroll tab. The file includes dates, amounts, tokens and transaction hashes. Text cells that start with <code>=</code>, <code>+</code>, <code>-</code> or <code>@</code> are prefixed with an apostrophe so a spreadsheet never runs them as a formula.</p>
+
+      <h3>Who can take my money out of an escrow?</h3>
+      <p>Only the rules in the contract. The seller is paid when you release, or after the review period if you stay silent after delivery. You can take it back after the deadline if nothing was delivered. Nobody else, including Qpay, can move the funds.</p>
+
       <h3>My transaction reverted — what happened?</h3>
       <p>Common causes: slippage too low (price moved), deadline expired, insufficient gas (QMS), or the pool has insufficient liquidity. Increase slippage or retry.</p>
     </section>
 
     <section id="changelog">
       <h2>Changelog</h2>
+      <h3>v1.7.0 — 2026-12-11</h3>
+      <ul>
+        <li>New <strong>Escrow</strong> menu: lock USDT or USDC for a seller with a deadline, release, refund after the deadline, or claim after the review period</li>
+        <li>QpayEscrow contract deployed on QMS Testnet 2 (no admin, no fee, no upgrade path)</li>
+        <li>Escrow receipts are stored in the contract, and History has a new Escrow History tab with CSV export and finality badges</li>
+        <li>Home shows the amount held in escrow and waiting for you</li>
+        <li>Overview now has living 3D illustrations (coins, globe, contract cubes, layered stack) that respond to your pointer and respect the reduced-motion setting</li>
+      </ul>
+
+      <h3>v1.6.0 — 2026-12-11</h3>
+      <ul>
+        <li>Create Payroll: import employees from a CSV file (with a downloadable template) and amounts are checked for up to 6 decimals</li>
+        <li>Pay All now checks your USDT and USDC balances first and tells you what is missing instead of failing mid-way</li>
+        <li>History: Export CSV for swaps and payroll, Finalized / Unfinalized badges, and Repeat / Repeat all to prefill a new payroll</li>
+        <li>Swap: price impact with a warning for large trades, and the route now shows WQMS hops correctly</li>
+        <li>A low-QMS warning with a faucet link appears on Swap and Payroll when your gas balance is low</li>
+        <li>Fixed a crash risk on Create Payroll after the transaction confirms</li>
+      </ul>
       <h3>v1.5.0 — 2026-12-06</h3>
       <ul>
         <li>Upgraded for QMS Testnet 2 (fresh chain state): QpayPayroll and QpaySwap redeployed, and the new QWAP router is used for swaps</li>
@@ -748,7 +841,7 @@ swapExactTokensForTokens(
 
     <hr />
     <p style="color: var(--subtle); font-size:.82rem; margin-top:8px;">
-      Qpay v1.5 · QMS Testnet · Built with React, wagmi &amp; viem ·
+      Qpay v1.7 · QMS Testnet · Built with React, wagmi &amp; viem ·
 
       <a href="https://testnet.qmsscan.io" target="_blank">Explorer</a>
     </p>

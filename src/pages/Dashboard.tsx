@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useAccount, useBalance, useSwitchChain, useBlockNumber } from 'wagmi'
 import { ConnectKitButton } from 'connectkit'
-import { formatEther } from 'viem'
+import { formatEther, formatUnits } from 'viem'
 import { QMS_CHAIN_ID } from '../config'
 import { formatAddress, formatAmount, getExplorerAddressUrl, getExplorerTxUrl, truncateHash } from '../lib/utils'
 import {
-  ExternalLink, Copy, CheckCircle, AlertTriangle, RefreshCw,
+  ExternalLink, Copy, CheckCircle, AlertTriangle, RefreshCw, ShieldCheck,
   Wifi, Layers, Zap, TrendingUp, ArrowRight, ArrowLeftRight,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -15,6 +15,7 @@ import { Q } from '../theme'
 import { useTokenBalances } from '../hooks/useTokenBalances'
 import { useSwapHistory } from '../hooks/useSwapHistory'
 import { useEmployerPayrolls } from '../hooks/usePayrollContract'
+import { ESCROW_STATUS, useUserEscrows } from '../hooks/useEscrowContract'
 
 const card  = { background: Q.surf2, border: `1px solid ${Q.border}`, borderRadius: 16 }
 const card2 = { background: Q.surf,  border: `1px solid ${Q.border}`, borderRadius: 16 }
@@ -40,6 +41,14 @@ export function Dashboard({ onNavigate }: DashboardProps) {
   // Pending payrolls — from on-chain contract
   const { pending: pendingPayrolls } = useEmployerPayrolls()
 
+  // Escrow: money still held by the contract (Funded or Delivered), both USDT and USDC are 1:1 USD
+  const { asBuyer, asSeller } = useUserEscrows()
+  const openBuyer  = asBuyer.filter(e => e.status <= ESCROW_STATUS.Delivered)
+  const openSeller = asSeller.filter(e => e.status <= ESCROW_STATUS.Delivered)
+  const lockedAsBuyer  = openBuyer.reduce((acc, e) => acc + e.amount, 0n)
+  const toReceive      = openSeller.reduce((acc, e) => acc + e.amount, 0n)
+  const fmtUsd = (v: bigint) => parseFloat(formatUnits(v, 6)).toLocaleString(undefined, { maximumFractionDigits: 2 })
+
   // Most recent confirmed swap — from on-chain Transfer events
   const { data: swapHistory = [] } = useSwapHistory(address)
   const lastSwap = swapHistory[0] ?? null
@@ -59,7 +68,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
         <div style={{ marginBottom: 24 }}><QpayLogo size={64} showText={false} /></div>
         <h1 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 38, fontWeight: 700, color: Q.ink, margin: '0 0 12px', letterSpacing: '-0.03em' }}>Welcome to Qpay</h1>
         <p style={{ color: Q.muted, fontSize: 16, maxWidth: 340, margin: '0 0 32px', lineHeight: 1.6 }}>
-          Modern payroll &amp; token swap on QMS Testnet.
+          Payroll, escrow &amp; token swap on QMS Testnet.
         </p>
         <ConnectKitButton.Custom>
           {({ show }) => (
@@ -121,6 +130,31 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: Q.subtle, textDecoration: 'none' }}>
             Explorer <ExternalLink size={10} />
           </a>
+        </div>
+      </div>
+
+      {/* ── Escrow summary ────────────────────────────────────────────── */}
+      <div style={{ ...card, overflow: 'hidden' }}>
+        <div style={{ padding: '14px 20px', borderBottom: `1px solid ${Q.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <h2 style={{ margin: 0, fontWeight: 600, fontSize: 14, color: Q.ink, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <ShieldCheck size={15} style={{ color: Q.acc }} /> Escrow
+          </h2>
+          <button onClick={() => onNavigate('escrow')}
+            style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'none', border: 'none', color: Q.acc, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+            Open <ArrowRight size={12} />
+          </button>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
+          <div style={{ padding: '16px 20px', borderRight: `1px solid ${Q.border}` }}>
+            <p style={{ color: Q.subtle, fontSize: 11, margin: '0 0 6px' }}>Held for others (as buyer)</p>
+            <p style={{ fontFamily: "'Space Grotesk', sans-serif", color: Q.ink, fontSize: 20, fontWeight: 700, margin: 0 }}>≈ ${fmtUsd(lockedAsBuyer)}</p>
+            <p style={{ color: Q.muted, fontSize: 11, margin: '4px 0 0' }}>{openBuyer.length} open</p>
+          </div>
+          <div style={{ padding: '16px 20px' }}>
+            <p style={{ color: Q.subtle, fontSize: 11, margin: '0 0 6px' }}>Waiting for you (as seller)</p>
+            <p style={{ fontFamily: "'Space Grotesk', sans-serif", color: Q.ink, fontSize: 20, fontWeight: 700, margin: 0 }}>≈ ${fmtUsd(toReceive)}</p>
+            <p style={{ color: Q.muted, fontSize: 11, margin: '4px 0 0' }}>{openSeller.length} open</p>
+          </div>
         </div>
       </div>
 

@@ -8,12 +8,14 @@ import { WelcomeSplash } from './components/WelcomeSplash'
 import { Dashboard } from './pages/Dashboard'
 import Payroll from './pages/Payroll'
 import { CreatePayroll } from './pages/CreatePayroll'
+import { Escrow } from './pages/Escrow'
+import { CreateEscrow } from './pages/CreateEscrow'
 import { Swap } from './pages/Swap'
 import { History } from './pages/History'
 import { Settings } from './pages/Settings'
 import { Overview } from './pages/Overview'
 
-export type Page = 'dashboard' | 'payroll' | 'payroll/create' | 'swap' | 'history' | 'settings' | 'overview'
+export type Page = 'dashboard' | 'payroll' | 'payroll/create' | 'escrow' | 'escrow/create' | 'swap' | 'history' | 'settings' | 'overview'
 
 export default function App() {
   const [page, setPage]           = useState<Page>('overview')
@@ -77,8 +79,10 @@ export default function App() {
         case 'dashboard':      return <Dashboard onNavigate={navigate} />
         case 'payroll':        return <Payroll onNavigate={navigate} />
         case 'payroll/create': return <CreatePayroll onNavigate={navigate} />
+        case 'escrow':         return <Escrow onNavigate={navigate} />
+        case 'escrow/create':  return <CreateEscrow onNavigate={navigate} />
         case 'swap':           return <Swap />
-        case 'history':        return <History />
+        case 'history':        return <History onNavigate={navigate} />
         case 'settings':       return <Settings />
         default:               return <Dashboard onNavigate={navigate} />
       }

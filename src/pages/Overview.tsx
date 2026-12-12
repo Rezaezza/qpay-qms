@@ -1,12 +1,16 @@
 import {
   type LucideIcon,
-  ArrowLeftRight, Users, Shield, Zap, Globe, Code2,
+  ArrowLeftRight, Users, Shield, ShieldCheck, Zap, Globe, Clock,
   ExternalLink, Copy, CheckCheck, ChevronRight,
 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Q } from '../theme'
 import { QpayLogo } from '../components/QpayLogo'
+import { Hero3D } from '../components/Hero3D'
+import { TiltCard } from '../components/TiltCard'
+import { FeatureScenesStyles, PayrollScene, EscrowScene, SwapScene, ShieldScene, FinalityScene, HistoryScene } from '../components/FeatureScenes'
+import { Scene3DStyles, Stage3D, Globe3D, CoinPair3D, SwapPair3D, Cube3D, LayerStack3D, Reveal } from '../components/Scene3D'
 
 // ─── colour tokens ───────────────────────────────────────────────────────────
 const card:  React.CSSProperties = { background: Q.surf2,  border: `1px solid ${Q.border}`,  borderRadius: 20 }
@@ -55,16 +59,19 @@ function SectionHead({ label }: { label: string }) {
 
 // ─── Feature card ─────────────────────────────────────────────────────────────
 function FeatureCard({
-  Icon, title, desc, color, bg,
-}: { Icon: LucideIcon; title: string; desc: string; color: string; bg: string }) {
+  Icon, title, desc, color, bg, scene, tint,
+}: { Icon: LucideIcon; title: string; desc: string; color: string; bg: string; scene: React.ReactNode; tint: string }) {
   return (
-    <div style={{ ...card3, padding: '20px 18px' }}>
-      <div style={{ width: 40, height: 40, borderRadius: 12, background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
-        <Icon size={20} style={{ color }} />
+    <TiltCard style={{ ...card3, padding: '14px 14px 18px' }}>
+      <Stage3D height={116} tint={tint}>{scene}</Stage3D>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '0 4px 8px', transform: 'translateZ(20px)' }}>
+        <div style={{ width: 32, height: 32, borderRadius: 10, background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <Icon size={17} style={{ color }} />
+        </div>
+        <p style={{ color: Q.ink, fontSize: 14, fontWeight: 700, margin: 0, fontFamily: "'Space Grotesk',sans-serif" }}>{title}</p>
       </div>
-      <p style={{ color: Q.ink, fontSize: 14, fontWeight: 700, margin: '0 0 6px', fontFamily: "'Space Grotesk',sans-serif" }}>{title}</p>
-      <p style={{ color: Q.muted, fontSize: 13, margin: 0, lineHeight: 1.55 }}>{desc}</p>
-    </div>
+      <p style={{ color: Q.muted, fontSize: 13, margin: '0 4px', lineHeight: 1.55, transform: 'translateZ(8px)' }}>{desc}</p>
+    </TiltCard>
   )
 }
 
@@ -87,10 +94,10 @@ function TokenRow({ symbol, name, address, decimals, color }: { symbol: string; 
 // ─── Stat card ────────────────────────────────────────────────────────────────
 function Stat({ value, label, accent }: { value: string; label: string; accent?: boolean }) {
   return (
-    <div style={{ ...card3, padding: '16px 18px', textAlign: 'center' }}>
-      <p style={{ fontFamily: "'Space Grotesk',sans-serif", fontSize: 22, fontWeight: 800, color: accent ? Q.acc : Q.ink, margin: '0 0 4px', letterSpacing: '-0.02em' }}>{value}</p>
-      <p style={{ color: Q.muted, fontSize: 11, fontWeight: 500, margin: 0, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{label}</p>
-    </div>
+    <TiltCard style={{ ...card3, padding: '16px 18px', textAlign: 'center' }}>
+      <p style={{ fontFamily: "'Space Grotesk',sans-serif", fontSize: 22, fontWeight: 800, color: accent ? Q.acc : Q.ink, margin: '0 0 4px', letterSpacing: '-0.02em', transform: 'translateZ(22px)' }}>{value}</p>
+      <p style={{ color: Q.muted, fontSize: 11, fontWeight: 500, margin: 0, textTransform: 'uppercase', letterSpacing: '0.06em', transform: 'translateZ(10px)' }}>{label}</p>
+    </TiltCard>
   )
 }
 
@@ -98,6 +105,8 @@ function Stat({ value, label, accent }: { value: string; label: string; accent?:
 export function Overview({ onNavigate, onOpen }: { onNavigate: (p: string) => void; onOpen?: () => void }) {
   return (
     <div style={{ maxWidth: 680, margin: '0 auto', padding: '28px 16px 40px' }}>
+      <Scene3DStyles />
+      <FeatureScenesStyles />
 
       {/* ── Hero ─────────────────────────────────────────────────────── */}
       <div style={{
@@ -124,8 +133,11 @@ export function Overview({ onNavigate, onOpen }: { onNavigate: (p: string) => vo
         {/* Logo + badge */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
           <QpayLogo size={40} showText />
-          <span style={chip}>v1.5 Testnet</span>
+          <span style={chip}>v1.7 Testnet</span>
         </div>
+
+        {/* Living 3D scene */}
+        <Hero3D />
 
         {/* Headline */}
         <h1 style={{
@@ -133,12 +145,13 @@ export function Overview({ onNavigate, onOpen }: { onNavigate: (p: string) => vo
           fontSize: 32, fontWeight: 800, color: Q.ink,
           margin: '0 0 10px', letterSpacing: '-0.03em', lineHeight: 1.1,
         }}>
-          Payroll & Token Swap<br />
+          Payroll, Escrow & Token Swap<br />
           <span style={{ color: Q.acc }}>on QMS Testnet</span>
         </h1>
         <p style={{ color: Q.muted, fontSize: 15, margin: '0 0 24px', lineHeight: 1.65, maxWidth: 480 }}>
-          Qpay is a decentralised finance platform that lets teams pay employees in stablecoins
-          and swap tokens — all within a single, mobile-first interface on the QMS blockchain.
+          Qpay is a decentralised finance platform that lets teams pay employees in stablecoins,
+          hold payments safely in escrow, and swap tokens — all within a single, mobile-first
+          interface on the QMS blockchain.
         </p>
 
         {/* CTA row */}
@@ -182,36 +195,56 @@ export function Overview({ onNavigate, onOpen }: { onNavigate: (p: string) => vo
 
       {/* ── Features ─────────────────────────────────────────────────── */}
       <SectionHead label="Core Features" />
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 10, marginBottom: 28 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10, marginBottom: 28 }}>
         <FeatureCard
           Icon={Users}
           title="Payroll"
           desc="Create payroll entries on-chain. Pay one or batch-pay all due employees in a single transaction — USDT or USDC."
           color="#26a17b" bg="rgba(38,161,123,0.1)"
+          scene={<PayrollScene />} tint="rgba(38,161,123,0.16)"
+        />
+        <FeatureCard
+          Icon={ShieldCheck}
+          title="Escrow"
+          desc="Lock USDT or USDC for a seller and release it when the work is done. No fees, no middleman, and you can take it back after the deadline."
+          color="#34d399" bg="rgba(52,211,153,0.08)"
+          scene={<EscrowScene />} tint="rgba(52,211,153,0.14)"
         />
         <FeatureCard
           Icon={ArrowLeftRight}
           title="Token Swap"
           desc="Swap QMS, USDT, and USDC via the QWAP DEX router with live on-chain pricing."
           color={Q.acc} bg={Q.accDim}
+          scene={<SwapScene />} tint="rgba(14,165,233,0.16)"
         />
         <FeatureCard
           Icon={Shield}
           title="Non-custodial"
           desc="All transactions are signed by your own wallet. Qpay never holds your funds."
           color="#a78bfa" bg="rgba(167,139,250,0.08)"
+          scene={<ShieldScene />} tint="rgba(139,92,246,0.18)"
         />
         <FeatureCard
           Icon={Zap}
           title="Post-Quantum Finality"
           desc="QMS Testnet 2 targets 10-second blocks and explicit finality in about 20 seconds, so payments settle with a clear final state."
           color={Q.warn} bg="rgba(251,191,36,0.08)"
+          scene={<FinalityScene />} tint="rgba(251,191,36,0.12)"
+        />
+        <FeatureCard
+          Icon={Clock}
+          title="Permanent history"
+          desc="Payroll, escrow and swap records are stored in smart contracts, so they follow your wallet to any device. Export them as CSV any time."
+          color="#38bdf8" bg="rgba(56,189,248,0.08)"
+          scene={<HistoryScene />} tint="rgba(56,189,248,0.14)"
         />
       </div>
 
       {/* ── Network ──────────────────────────────────────────────────── */}
+      <Reveal>
       <SectionHead label="Network" />
       <div style={{ ...card, padding: '20px 22px', marginBottom: 24 }}>
+        <Stage3D height={150}><Globe3D /></Stage3D>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
           <div style={{ width: 40, height: 40, borderRadius: 12, background: Q.accDim, border: `1.5px solid ${Q.border2}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <Globe size={18} style={{ color: Q.acc }} />
@@ -243,9 +276,13 @@ export function Overview({ onNavigate, onOpen }: { onNavigate: (p: string) => vo
         ))}
       </div>
 
+      </Reveal>
+
       {/* ── Tokens ───────────────────────────────────────────────────── */}
+      <Reveal>
       <SectionHead label="Supported Stablecoins" />
-      <div style={{ ...card, padding: '8px 22px', marginBottom: 24 }}>
+      <div style={{ ...card, padding: '16px 22px 8px', marginBottom: 24 }}>
+        <Stage3D height={132} tint="rgba(38,161,123,0.14)"><CoinPair3D /></Stage3D>
         <TokenRow symbol="USDT" name="Tether USD" address="0x5D1386fC130143F92511bC2D18124D3E414ed429" decimals={6} color="#26a17b" />
         <TokenRow symbol="USDC" name="USD Coin"   address="0xDd4D61DF875cc613E1372c78827a5F4C2741bf11" decimals={6} color="#2775ca" />
         <div style={{ padding: '12px 0 4px' }}>
@@ -255,9 +292,13 @@ export function Overview({ onNavigate, onOpen }: { onNavigate: (p: string) => vo
         </div>
       </div>
 
+      </Reveal>
+
       {/* ── DEX / Router ─────────────────────────────────────────────── */}
+      <Reveal>
       <SectionHead label="DEX Integration" />
       <div style={{ ...card, padding: '20px 22px', marginBottom: 24 }}>
+        <Stage3D height={132} tint="rgba(108,92,231,0.16)"><SwapPair3D /></Stage3D>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 14 }}>
           <div style={{ width: 40, height: 40, borderRadius: 12, background: Q.accDim, border: `1.5px solid ${Q.border2}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <ArrowLeftRight size={18} style={{ color: Q.acc }} />
@@ -283,15 +324,16 @@ export function Overview({ onNavigate, onOpen }: { onNavigate: (p: string) => vo
         ))}
       </div>
 
+      </Reveal>
+
       {/* ── Deployed Contracts ───────────────────────────────────────── */}
+      <Reveal>
       <SectionHead label="Deployed Contracts" />
 
       {/* QpayPayroll v5 */}
       <div style={{ ...card, padding: '20px 22px', marginBottom: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 12, background: Q.accDim, border: `1.5px solid ${Q.border2}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <Code2 size={18} color={Q.acc} />
-          </div>
+          <Cube3D Icon={Users} color={Q.acc} />
           <div style={{ flex: 1 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <p style={{ color: Q.ink, fontSize: 14, fontWeight: 700, margin: 0 }}>QpayPayroll</p>
@@ -323,9 +365,7 @@ export function Overview({ onNavigate, onOpen }: { onNavigate: (p: string) => vo
       {/* QpaySwap */}
       <div style={{ ...card, padding: '20px 22px', marginBottom: 24 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 12, background: 'rgba(56,189,248,0.08)', border: '1.5px solid rgba(56,189,248,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <ArrowLeftRight size={18} style={{ color: '#38bdf8' }} />
-          </div>
+          <Cube3D Icon={ArrowLeftRight} color="#38bdf8" />
           <div style={{ flex: 1 }}>
             <p style={{ color: Q.ink, fontSize: 14, fontWeight: 700, margin: 0 }}>QpaySwap</p>
             <p style={{ color: Q.subtle, fontSize: 11, margin: '2px 0 0' }}>On-chain swap history registry · ring buffer · cross-device</p>
@@ -351,9 +391,42 @@ export function Overview({ onNavigate, onOpen }: { onNavigate: (p: string) => vo
         </div>
       </div>
 
+      {/* QpayEscrow */}
+      <div style={{ ...card, padding: '20px 22px', marginBottom: 24 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
+          <Cube3D Icon={ShieldCheck} color="#34d399" />
+          <div style={{ flex: 1 }}>
+            <p style={{ color: Q.ink, fontSize: 14, fontWeight: 700, margin: 0 }}>QpayEscrow</p>
+            <p style={{ color: Q.subtle, fontSize: 11, margin: '2px 0 0' }}>Two-party escrow · no fees · no admin · time-based protection · USDT & USDC</p>
+          </div>
+          <a href="https://testnet.qmsscan.io/address/0x622a36EE51200196dE6A4cB15eF6e7E7FD8877a3"
+            target="_blank" rel="noopener noreferrer"
+            style={{ color: Q.acc, fontSize: 11, display: 'flex', alignItems: 'center', gap: 4, textDecoration: 'none', padding: '5px 10px', background: Q.accDim, border: `1px solid ${Q.border2}`, borderRadius: 7 }}>
+            View <ExternalLink size={10} />
+          </a>
+        </div>
+        <div style={{ padding: '10px 0 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {[
+            { label: 'Address',   val: <CopyChip value="0x622a36EE51200196dE6A4cB15eF6e7E7FD8877a3" display="0x622a…77a3" /> },
+            { label: 'Network',   val: <span style={{ color: Q.ink2, fontSize: 12, fontWeight: 600 }}>QMS Testnet (19480)</span> },
+            { label: 'Deployed',  val: <span style={{ color: Q.ink2, fontSize: 12, fontWeight: 600 }}>2026-12-11</span> },
+            { label: 'Features',  val: <span style={{ color: Q.ink2, fontSize: 12, fontWeight: 600 }}>createEscrow · markDelivered · release · refundAfterDeadline · claimAfterReview</span> },
+          ].map(({ label, val }, i, arr) => (
+            <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: i < arr.length - 1 ? `1px solid ${Q.border}` : 'none' }}>
+              <span style={{ color: Q.subtle, fontSize: 12 }}>{label}</span>
+              {val}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      </Reveal>
+
       {/* ── Tech Stack ───────────────────────────────────────────────── */}
+      <Reveal>
       <SectionHead label="Tech Stack" />
-      <div style={{ ...card, padding: '16px 22px', marginBottom: 24 }}>
+      <div style={{ ...card, padding: '16px 22px', marginBottom: 24, display: 'flex', flexWrap: 'wrap', gap: 18, alignItems: 'center' }}>
+        <div style={{ flex: '1 1 260px', minWidth: 0 }}>
         {[
           { label: 'Frontend',  value: 'React 18 · Vite · TypeScript' },
           { label: 'Web3',      value: 'wagmi v2 · viem · ConnectKit' },
@@ -367,28 +440,39 @@ export function Overview({ onNavigate, onOpen }: { onNavigate: (p: string) => vo
             <span style={{ color: Q.ink2, fontSize: 12, fontWeight: 600 }}>{value}</span>
           </div>
         ))}
+        </div>
+        <div style={{ flex: '0 0 150px', margin: '0 auto' }}>
+          <Stage3D height={150} tint="rgba(251,191,36,0.10)"><LayerStack3D /></Stage3D>
+        </div>
       </div>
 
+      </Reveal>
+
       {/* ── How it works ─────────────────────────────────────────────── */}
+      <Reveal>
       <SectionHead label="How It Works" />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 28 }}>
         {[
           { step: '01', title: 'Connect Wallet',    desc: 'Connect MetaMask or any injected wallet. Qpay auto-detects QMS Testnet and prompts you to switch if needed.' },
           { step: '02', title: 'Add Payroll',       desc: 'Create a payroll entry with employee name, wallet address, USDT or USDC amount, and a start date. Payment is locked until the start date.' },
           { step: '03', title: 'Pay Employees',      desc: 'Approve the token once, then use Pay All to batch-pay all due employees in one transaction — or pay individually per entry.' },
-          { step: '04', title: 'Swap Tokens',       desc: 'Use the Swap page to exchange QMS, USDT, or USDC via the QWAP router at the live on-chain rate.' },
+          { step: '04', title: 'Escrow Payments', desc: 'Lock USDT or USDC for a seller. They deliver, you release. If nothing is delivered by the deadline, you take it back.' },
+          { step: '05', title: 'Swap Tokens',       desc: 'Use the Swap page to exchange QMS, USDT, or USDC via the QWAP router at the live on-chain rate.' },
         ].map(({ step, title, desc }) => (
-          <div key={step} style={{ ...card3, padding: '16px 18px', display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: Q.accDim, border: `1px solid ${Q.border2}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <TiltCard key={step} style={{ ...card3, padding: '16px 18px', display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+            <div className="q3s" style={{ position: 'relative', width: 36, height: 36, borderRadius: 10, background: Q.accDim, border: `1px solid ${Q.border2}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transform: 'translateZ(30px)' }}>
+              <span aria-hidden="true" style={{ position: 'absolute', inset: -4, borderRadius: 13, border: `1px solid ${Q.acc}55`, animation: 'q3s-halo 3.4s ease-in-out infinite' }} />
               <span style={{ color: Q.acc, fontSize: 12, fontWeight: 800, fontFamily: "'Space Grotesk',sans-serif" }}>{step}</span>
             </div>
-            <div>
+            <div style={{ transform: 'translateZ(10px)' }}>
               <p style={{ color: Q.ink, fontSize: 14, fontWeight: 700, margin: '0 0 5px', fontFamily: "'Space Grotesk',sans-serif" }}>{title}</p>
               <p style={{ color: Q.muted, fontSize: 13, margin: 0, lineHeight: 1.55 }}>{desc}</p>
             </div>
-          </div>
+          </TiltCard>
         ))}
       </div>
+
+      </Reveal>
 
       {/* ── Footer ───────────────────────────────────────────────────── */}
       <div style={{ marginTop: 32, paddingTop: 20, borderTop: `1px solid ${Q.border}`,

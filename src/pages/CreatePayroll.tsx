@@ -1,13 +1,15 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { useAccount } from 'wagmi'
 import { isAddress } from 'viem'
 import { toast } from 'sonner'
-import { Plus, Trash2, Users, ChevronDown } from 'lucide-react'
+import { Plus, Trash2, Users, ChevronDown, Upload, Download } from 'lucide-react'
 import { useWaitForTransactionReceipt } from 'wagmi'
 import { useBatchCreatePayroll } from '../hooks/usePayrollContract'
 import { parseOnchainError } from '../lib/utils'
 import { TokenIcon } from '../components/TokenIcon'
 import { Q } from '../theme'
+import { parseCsv, downloadCsv } from '../lib/csv'
+import { peekPrefill, clearPrefill, toDateInput } from '../lib/payrollPrefill'
 
 interface CreatePayrollProps { onNavigate: (p: string) => void }
 
@@ -18,6 +20,7 @@ interface EmployeeRow {
   amount:      string
   tokenSymbol: 'USDT' | 'USDC'
   startDate:   string
+  importError?: string   // set when a CSV cell could not be understood; cleared when the user fixes it
 }
 
 function makeRow(id: number): EmployeeRow {
@@ -33,18 +36,31 @@ const input = {
 const label = { color: Q.muted, fontSize: 12, fontWeight: 600, marginBottom: 4, display: 'block' as const }
 const card  = { background: Q.surf2, border: `1px solid ${Q.border}`, borderRadius: 16 }
 
+const MAX_ROWS = 20
+
+function isBlankRow(r: EmployeeRow) {
+  return !r.name.trim() && !r.wallet.trim() && !r.amount.trim()
+}
+
 function rowError(r: EmployeeRow) {
+  if (r.importError)                    return r.importError
   if (!r.name.trim())                   return 'Name required'
   if (!isAddress(r.wallet))             return 'Invalid wallet address'
   if (!r.amount || isNaN(Number(r.amount)) || Number(r.amount) <= 0) return 'Amount must be > 0'
+  if (/\.\d{7,}/.test(r.amount))        return 'Amount supports up to 6 decimals'
   if (!r.startDate)                     return 'Start date required'
   return null
 }
 
 export function CreatePayroll({ onNavigate }: CreatePayrollProps) {
   const { isConnected } = useAccount()
-  const [rows, setRows]   = useState<EmployeeRow[]>([makeRow(1)])
-  const [nextId, setNextId] = useState(2)
+  // "Repeat payroll" from History hands rows over in memory; otherwise start with one empty row.
+  const [rows, setRows]   = useState<EmployeeRow[]>(() => {
+    const pre = peekPrefill()
+    return pre.length > 0 ? pre.map((p, i) => ({ id: i + 1, ...p })) : [makeRow(1)]
+  })
+  const [nextId, setNextId] = useState(() => Math.max(2, peekPrefill().length + 1))
+  const fileRef = useRef<HTMLInputElement>(null)
   const [txHash, setTxHash] = useState<`0x${string}` | undefined>()
 
   const { batchCreatePayroll, isPending } = useBatchCreatePayroll()
@@ -52,14 +68,20 @@ export function CreatePayroll({ onNavigate }: CreatePayrollProps) {
 
   const isSubmitting = isPending || isConfirming
 
-  // Navigate away after confirmed
-  if (isConfirmed && txHash) {
-    toast.success(`${rows.length} payroll ${rows.length === 1 ? 'entry' : 'entries'} created!`)
-    onNavigate('payroll')
-  }
+  // The hand-over is one-shot: forget it once the form has read it
+  useEffect(() => { clearPrefill() }, [])
+
+  // Navigate away after confirmed (side effects belong in an effect, not in render)
+  useEffect(() => {
+    if (isConfirmed && txHash) {
+      toast.success(`${rows.length} payroll ${rows.length === 1 ? 'entry' : 'entries'} created!`)
+      onNavigate('payroll')
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isConfirmed, txHash])
 
   function addRow() {
-    if (rows.length >= 20) { toast.error('Max 20 employees per batch'); return }
+    if (rows.length >= MAX_ROWS) { toast.error(`Max ${MAX_ROWS} employees per batch`); return }
     setRows(prev => [...prev, makeRow(nextId)])
     setNextId(n => n + 1)
   }
@@ -70,14 +92,76 @@ export function CreatePayroll({ onNavigate }: CreatePayrollProps) {
   }
 
   function updateRow(id: number, field: keyof EmployeeRow, value: string) {
-    setRows(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r))
+    setRows(prev => prev.map(r => {
+      if (r.id !== id) return r
+      // editing the cell that failed to import (token/date) clears the import flag
+      const clearFlag = field === 'tokenSymbol' || field === 'startDate'
+      return { ...r, [field]: value, importError: clearFlag ? undefined : r.importError }
+    }))
   }
 
   function toggleToken(id: number) {
     setRows(prev => prev.map(r => r.id === id
-      ? { ...r, tokenSymbol: r.tokenSymbol === 'USDT' ? 'USDC' : 'USDT' }
+      ? { ...r, tokenSymbol: r.tokenSymbol === 'USDT' ? 'USDC' : 'USDT', importError: undefined }
       : r
     ))
+  }
+
+  // ── CSV import ───────────────────────────────────────────────────────────────
+  // Columns: name, wallet, amount, token (USDT|USDC), startDate (YYYY-MM-DD). Header optional.
+  function csvToRows(text: string, startId: number): EmployeeRow[] {
+    const parsed = parseCsv(text)
+    if (parsed.length === 0) return []
+    const first = parsed[0]
+    const hasHeader = /name|nama/i.test(first[0] ?? '') && !isAddress(first[1] ?? '')
+    const today = toDateInput(new Date())
+    return (hasHeader ? parsed.slice(1) : parsed).map((cols, i) => {
+      const [name = '', wallet = '', amount = '', token = '', date = ''] = cols
+      const sym = token.trim().toUpperCase()
+      const tokenOk = sym === 'USDT' || sym === 'USDC'
+      const dateTrim = date.trim()
+      const dateOk = dateTrim === '' || (/^\d{4}-\d{2}-\d{2}$/.test(dateTrim) && !isNaN(new Date(dateTrim + 'T00:00:00').getTime()))
+      let importError: string | undefined
+      if (!tokenOk)      importError = 'Token must be USDT or USDC. Pick one below.'
+      else if (!dateOk)  importError = 'Date must be YYYY-MM-DD. Pick a date below.'
+      return {
+        id: startId + i,
+        name: name.trim(),
+        wallet: wallet.trim(),
+        amount: amount.trim(),
+        tokenSymbol: tokenOk ? (sym) : 'USDT',
+        startDate: dateOk && dateTrim !== '' ? dateTrim : today,
+        importError,
+      }
+    })
+  }
+
+  async function handleCsvFile(file: File) {
+    try {
+      const imported = csvToRows(await file.text(), nextId)
+      if (imported.length === 0) { toast.error('No rows found in that CSV file'); return }
+      const kept = rows.filter(r => !isBlankRow(r))
+      const room = MAX_ROWS - kept.length
+      if (room <= 0) { toast.error(`The form already has ${MAX_ROWS} employees`); return }
+      const accepted = imported.slice(0, room)
+      setRows([...kept, ...accepted])
+      setNextId(nextId + imported.length)
+      const flagged = accepted.filter(r => rowError(r)).length
+      if (imported.length > room) {
+        toast.warning(`Imported the first ${accepted.length} of ${imported.length} rows (max ${MAX_ROWS} per batch)`)
+      } else {
+        toast.success(`Imported ${accepted.length} ${accepted.length === 1 ? 'row' : 'rows'}${flagged ? `, ${flagged} need attention` : ''}`)
+      }
+    } catch {
+      toast.error('Could not read that file')
+    }
+  }
+
+  function downloadTemplate() {
+    downloadCsv('qpay-payroll-template.csv', [
+      ['name', 'wallet', 'amount', 'token', 'startDate'],
+      ['Example Employee', '0xREPLACE_WITH_EMPLOYEE_WALLET', '100.00', 'USDT', toDateInput(new Date())],
+    ])
   }
 
   const errors = rows.map(rowError)
@@ -128,16 +212,44 @@ export function CreatePayroll({ onNavigate }: CreatePayrollProps) {
             </p>
           </div>
         </div>
-        <button onClick={addRow} disabled={isSubmitting || rows.length >= 20}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 6,
-            background: Q.accDim, border: `1px solid ${Q.border2}`,
-            borderRadius: 10, padding: '8px 16px', cursor: 'pointer',
-            color: Q.acc, fontSize: 13, fontWeight: 600,
-            opacity: isSubmitting || rows.length >= 20 ? 0.5 : 1,
-          }}>
-          <Plus size={14} /> Add Employee
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <input
+            ref={fileRef} type="file" accept=".csv,text/csv" style={{ display: 'none' }}
+            onChange={e => {
+              const f = e.target.files?.[0]
+              e.target.value = ''           // allow re-selecting the same file
+              if (f) void handleCsvFile(f)
+            }}
+          />
+          <button onClick={downloadTemplate} disabled={isSubmitting} title="Download a CSV template"
+            style={{
+              display: 'flex', alignItems: 'center', gap: 6,
+              background: 'transparent', border: `1px solid ${Q.border}`,
+              borderRadius: 10, padding: '8px 12px', cursor: 'pointer',
+              color: Q.muted, fontSize: 13, fontWeight: 600,
+            }}>
+            <Download size={14} /> Template
+          </button>
+          <button onClick={() => fileRef.current?.click()} disabled={isSubmitting || rows.length >= MAX_ROWS && rows.every(r => !isBlankRow(r))}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 6,
+              background: 'transparent', border: `1px solid ${Q.border2}`,
+              borderRadius: 10, padding: '8px 14px', cursor: 'pointer',
+              color: Q.acc, fontSize: 13, fontWeight: 600,
+            }}>
+            <Upload size={14} /> Import CSV
+          </button>
+          <button onClick={addRow} disabled={isSubmitting || rows.length >= MAX_ROWS}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 6,
+              background: Q.accDim, border: `1px solid ${Q.border2}`,
+              borderRadius: 10, padding: '8px 16px', cursor: 'pointer',
+              color: Q.acc, fontSize: 13, fontWeight: 600,
+              opacity: isSubmitting || rows.length >= MAX_ROWS ? 0.5 : 1,
+            }}>
+            <Plus size={14} /> Add Employee
+          </button>
+        </div>
       </div>
 
       {/* Employee rows */}
